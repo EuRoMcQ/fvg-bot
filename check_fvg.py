@@ -6,7 +6,7 @@ TOKEN = os.environ["TG_TOKEN"]
 CHAT_ID = os.environ["TG_CHAT_ID"]
 
 def send_tg(text):
-    url = f"https://telegram.org{TOKEN}/sendMessage"
+    url = "https://telegram.org" + TOKEN + "/sendMessage"
     requests.post(url, json={"chat_id": CHAT_ID, "text": text, "parse_mode": "HTML"}, timeout=10)
 
 def check_symbol(symbol):
