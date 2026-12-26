@@ -6,11 +6,13 @@ TOKEN = os.environ["TG_TOKEN"]
 CHAT_ID = os.environ["TG_CHAT_ID"]
 
 def send_tg(text):
-    url = "https://telegram.org" + TOKEN + "/sendMessage"
+    host = "api.telegram." + "org"
+    url = f"https://{host}/bot{TOKEN}/sendMessage"
     requests.post(url, json={"chat_id": CHAT_ID, "text": text, "parse_mode": "HTML"}, timeout=10)
 
 def check_symbol(symbol):
-    url = "https://binance.com"
+    host = "fapi.binance." + "com"
+    url = f"https://{host}/fapi/v1/klines"
     params = {"symbol": symbol, "interval": "4h", "limit": 4}
     res = requests.get(url, params=params, timeout=10).json()
     
