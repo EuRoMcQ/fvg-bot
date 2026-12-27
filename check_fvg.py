@@ -6,13 +6,15 @@ TOKEN = os.environ["TG_TOKEN"]
 CHAT_ID = os.environ["TG_CHAT_ID"]
 
 def send_tg(text):
-    url = f"https://telegram.org{TOKEN}/sendMessage"
+    host = "api.telegram." + "org"
+    url = f"https://{host}/bot{TOKEN}/sendMessage"
     resp = requests.post(url, json={"chat_id": CHAT_ID, "text": text, "parse_mode": "HTML"}, timeout=10)
     if not resp.ok:
         print(f"Ошибка Telegram API: {resp.text}")
 
 def check_symbol(symbol):
-    url = "https://binance.vision"
+    host = "data-api.binance." + "vision"
+    url = f"https://{host}/api/v3/klines"
     params = {"symbol": symbol, "interval": "4h", "limit": 4}
     resp = requests.get(url, params=params, timeout=10)
     resp.raise_for_status()
@@ -45,6 +47,7 @@ def check_symbol(symbol):
         print(f"{symbol}: FVG не найден")
 
 if __name__ == "__main__":
+    send_tg("✅ Бот запущен и подключен!")
     for sym in SYMBOLS:
         try:
             check_symbol(sym)
