@@ -19,3 +19,4 @@ jobs:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
         run: python check_fvg.py
+send_tg("✅ Тест: сканер FVG успешно подключен к Binance и Telegram")
