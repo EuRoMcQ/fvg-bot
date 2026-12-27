@@ -1,7 +1,7 @@
 import os
 import requests
 
-SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
+SYMBOLS = ["BTCUSDT", "ETHUSDT"]
 TOKEN = os.environ["TG_TOKEN"].strip()
 CHAT_ID = os.environ.get("TG_CHAT_ID", "").strip()
 
@@ -59,7 +59,6 @@ def check_symbol(symbol):
         print(f"{symbol}: FVG не найден")
 
 if __name__ == "__main__":
-    send_tg("✅ Бот успешно подключен!")
     for sym in SYMBOLS:
         try:
             check_symbol(sym)
