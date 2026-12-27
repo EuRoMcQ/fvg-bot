@@ -11,8 +11,8 @@ def send_tg(text):
     requests.post(url, json={"chat_id": CHAT_ID, "text": text, "parse_mode": "HTML"}, timeout=10)
 
 def check_symbol(symbol):
-    host = "fapi.binance." + "com"
-    url = f"https://{host}/fapi/v1/klines"
+    host = "data-api.binance." + "vision"
+    url = f"https://{host}/api/v3/klines"
     params = {"symbol": symbol, "interval": "4h", "limit": 4}
     res = requests.get(url, params=params, timeout=10).json()
     
