@@ -16,4 +16,4 @@ jobs:
       - run: pip install requests
       - env:
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
-        run: python bot.py
+run: python check_fvg.py
