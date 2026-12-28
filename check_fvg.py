@@ -102,7 +102,7 @@ def main():
         send_telegram(header + "\n\n".join(found_signals))
         print("Сигналы успешно отправлены в Telegram.")
     else:
-        print("Новых 4H FVG на закрытии свечи не найдено.")
+        send_telegram("✅ Тест: сканер отработал, новых 4H FVG на последней свече нет.")
 
 if __name__ == "__main__":
     main()
