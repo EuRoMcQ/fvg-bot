@@ -5,14 +5,14 @@ from datetime import datetime, timezone
 TG_TOKEN = os.getenv("TG_TOKEN")
 TG_CHAT_ID = os.getenv("TG_CHAT_ID")
 
-SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"]
-TIMEFRAME = "4h"
+SYMBOLS = ["BTCUSDT", "ETHUSDT"]
+TIMEFRAME = "240"  # 240 минут = 4 часа на Bybit
 
 def send_telegram(message: str):
     if not TG_TOKEN or not TG_CHAT_ID:
-        print("Ошибка: не заданы TG_TOKEN или TG_CHAT_ID")
+        print("Ошибка: не заданы секреты TG_TOKEN или TG_CHAT_ID")
         return
-    url = f"https://telegram.org{TG_TOKEN}/sendMessage"
+    url = "https://telegram.org" + TG_TOKEN + "/sendMessage"
     payload = {
         "chat_id": TG_CHAT_ID,
         "text": message,
@@ -22,34 +22,45 @@ def send_telegram(message: str):
     response = requests.post(url, json=payload, timeout=10)
     response.raise_for_status()
 
-def get_closed_candles(symbol: str, interval: str = "4h", limit: int = 5):
-    url = "https://binance.com"
-    params = {"symbol": symbol, "interval": interval, "limit": limit}
+def get_closed_candles(symbol: str, interval: str = "240", limit: int = 5):
+    url = "https://bybit.com"
+    params = {
+        "category": "linear",
+        "symbol": symbol,
+        "interval": interval,
+        "limit": limit
+    }
     resp = requests.get(url, params=params, timeout=10)
     resp.raise_for_status()
     data = resp.json()
-    
-    closed = data[:-1]
+
+    if data.get("retCode") != 0:
+        raise RuntimeError(f"Ошибка Bybit API: {data.get('retMsg')}")
+
+    # Bybit возвращает свечи от новых к старым; [0] — текущая незакрытая свеча
+    raw_list = data["result"]["list"]
+    closed = list(reversed(raw_list[1:]))
+
     candles = []
     for k in closed:
         candles.append({
-            "open_time": k[0],
+            "open_time": int(k[0]),
             "open": float(k[1]),
             "high": float(k[2]),
             "low": float(k[3]),
-            "close": float(k[4]),
-            "close_time": k[6]
+            "close": float(k[4])
         })
     return candles
 
 def check_fvg(candles: list):
     if len(candles) < 3:
         return None
-    
+
     c2 = candles[-3]
     c1 = candles[-2]
     c0 = candles[-1]
-    
+
+    # Bullish FVG
     if c0["low"] > c2["high"] and c1["close"] > c1["open"]:
         return {
             "type": "🟢 LONG FVG (4H)",
@@ -57,7 +68,8 @@ def check_fvg(candles: list):
             "bottom": c2["high"],
             "time": c0["open_time"]
         }
-        
+
+    # Bearish FVG
     if c0["high"] < c2["low"] and c1["close"] < c1["open"]:
         return {
             "type": "🔴 SHORT FVG (4H)",
@@ -65,12 +77,12 @@ def check_fvg(candles: list):
             "bottom": c0["high"],
             "time": c0["open_time"]
         }
-        
+
     return None
 
 def main():
     found_signals = []
-    
+
     for symbol in SYMBOLS:
         try:
             candles = get_closed_candles(symbol, TIMEFRAME)
@@ -88,6 +100,7 @@ def main():
     if found_signals:
         header = "📊 <b>Найдены новые 4H FVG:</b>\n\n"
         send_telegram(header + "\n\n".join(found_signals))
+        print("Сигналы успешно отправлены в Telegram.")
     else:
         print("Новых 4H FVG на закрытии свечи не найдено.")
 
