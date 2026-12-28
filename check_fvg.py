@@ -9,10 +9,6 @@ TG_CHAT_ID = (os.getenv("TG_CHAT_ID") or "").strip()
 SYMBOLS = [
     "BTC-USDT-SWAP",
     "ETH-USDT-SWAP",
-    "SOL-USDT-SWAP",
-    "BNB-USDT-SWAP",
-    "XRP-USDT-SWAP",
-    "DOGE-USDT-SWAP"
 ]
 TIMEFRAME = "4H"
 
