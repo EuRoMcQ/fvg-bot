@@ -1,4 +1,3 @@
-import json
 import os
 import time
 import requests
@@ -7,32 +6,12 @@ from datetime import datetime, timezone
 TG_TOKEN = (os.getenv("TG_TOKEN") or "").strip()
 TG_CHAT_ID = (os.getenv("TG_CHAT_ID") or "").strip()
 
-# Список фьючерсных пар на OKX
 SYMBOLS = [
     "BTC-USDT-SWAP",
     "ETH-USDT-SWAP",
 ]
 
-# Оставляем 4-часовой таймфрейм
 TIMEFRAME = "4H"
-
-# Файл для запоминания уже отправленных сигналов (защита от дублей при запуске каждые 2 часа)
-STATE_FILE = "sent_fvg.json"
-
-
-def load_sent_signals() -> dict:
-    if os.path.exists(STATE_FILE):
-        try:
-            with open(STATE_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return {}
-    return {}
-
-
-def save_sent_signals(state: dict):
-    with open(STATE_FILE, "w", encoding="utf-8") as f:
-        json.dump(state, f, indent=2)
 
 
 def send_telegram(message: str):
@@ -64,7 +43,6 @@ def get_closed_candles(symbol: str, bar: str = TIMEFRAME, limit: int = 5):
     if data.get("code") != "0":
         raise RuntimeError(f"Ошибка OKX API: {data.get('msg')}")
 
-    # Фильтруем только закрытые 4H свечи (confirm == "1")
     raw_list = data["data"]
     closed = [k for k in raw_list if k[8] == "1"]
     closed.reverse()
@@ -111,9 +89,10 @@ def check_fvg(candles: list):
 
 
 def main():
-    sent_state = load_sent_signals()
     found_signals = []
-    state_updated = False
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    four_hours_ms = 4 * 60 * 60 * 1000
+    two_hours_ms = 2 * 60 * 60 * 1000
 
     for symbol in SYMBOLS:
         try:
@@ -122,22 +101,21 @@ def main():
             clean_name = symbol.replace("-USDT-SWAP", "USDT")
 
             if fvg:
-                candle_time = fvg["time"]
-                # Проверяем, не отправляли ли мы уже этот 4H FVG 2 часа назад
-                if sent_state.get(symbol) == candle_time:
-                    print(f"{clean_name}: 4H FVG уже был отправлен ранее, пропускаем.")
+                # Защита от дублей при запуске каждые 2 часа:
+                # пропускаем, если 4H-свеча закрылась больше 2 часов назад
+                candle_close_time = fvg["time"] + four_hours_ms
+                if (now_ms - candle_close_time) > two_hours_ms:
+                    print(f"{clean_name}: 4H FVG уже старый (прошло > 2ч), пропускаем.")
                     continue
 
                 dt_str = datetime.fromtimestamp(
-                    candle_time / 1000, tz=timezone.utc
+                    fvg["time"] / 1000, tz=timezone.utc
                 ).strftime("%Y-%m-%d %H:%M UTC")
                 found_signals.append(
                     f"<b>{clean_name}</b> — {fvg['type']}\n"
                     f"Зона: <code>{fvg['bottom']}</code> — <code>{fvg['top']}</code>\n"
                     f"Свеча: {dt_str}"
                 )
-                sent_state[symbol] = candle_time
-                state_updated = True
 
             time.sleep(0.1)
         except Exception as e:
@@ -146,16 +124,10 @@ def main():
     if found_signals:
         header = "📊 <b>Найдены новые 4H FVG:</b>\n\n"
         send_telegram(header + "\n\n".join(found_signals))
-        print("Новые сигналы успешно отправлены в Telegram.")
-        if state_updated:
-            save_sent_signals(sent_state)
+        print("Сигналы успешно отправлены в Telegram.")
     else:
-        print("Новых 4H FVG нет (либо они уже были отправлены).")
+        print("Новых 4H FVG нет.")
 
-
-if __name__ == "__main__":
-    main()
-        print("Новых 4H FVG нет, отправлено тестовое уведомление.")
 
 if __name__ == "__main__":
     main()
